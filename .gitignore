@@ -1,0 +1,16 @@
+# Environnement Python cree par les lanceurs
+.venv/
+__pycache__/
+*.pyc
+
+# Donnees propres a chaque utilisateur (creees par l'outil)
+recalprep_reglages.json
+profils/
+cache/
+sauvegardes_recalbox/
+
+# Collections de jeux : jamais dans le depot
+roms/
+bios/
+*.zip
+!tests/**/*.zip

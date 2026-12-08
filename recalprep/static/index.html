@@ -1,0 +1,911 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recalprep</title>
+<style>
+:root{
+  --bg:#f4f5f7;--panel:#fff;--ink:#1d2330;--muted:#677084;--line:#dde1e8;--accent:#2f6fde;--accent-ink:#fff;
+  --ok:#2e9e62;--warn:#c98a12;--bad:#c63a3a;--used:#4d7fc4;--soft:#eef2f8;--row-sel:#e7effd;
+  --radius:8px;--font:system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#14171d;--panel:#1c2028;--ink:#e6e9ef;--muted:#98a1b3;--line:#2d333f;--accent:#5b8ff0;--accent-ink:#0d1220;
+  --ok:#47b77a;--warn:#e0a63a;--bad:#e06464;--used:#5b86c4;--soft:#232937;--row-sel:#22304a;}}
+:root[data-theme="dark"]{--bg:#14171d;--panel:#1c2028;--ink:#e6e9ef;--muted:#98a1b3;--line:#2d333f;--accent:#5b8ff0;--accent-ink:#0d1220;
+  --ok:#47b77a;--warn:#e0a63a;--bad:#e06464;--used:#5b86c4;--soft:#232937;--row-sel:#22304a;}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 var(--font);display:flex;flex-direction:column}
+button,input,select{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+button.danger{color:var(--bad)}
+button:disabled{opacity:.5;cursor:default}
+input[type=text],input[type=password],input[type=number],input[type=search],select{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 8px;min-width:0}
+label{cursor:pointer}
+.muted{color:var(--muted)} .small{font-size:12px} .bad{color:var(--bad)} .ok{color:var(--ok)} .warnc{color:var(--warn)}
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.brand{font-weight:700;font-size:16px;margin-right:8px}
+.grow{flex:1}
+#target{width:230px}
+.gauge{position:relative;height:22px;border-radius:5px;background:var(--soft);overflow:hidden;border:1px solid var(--line)}
+.gauge div{position:absolute;top:0;bottom:0}
+.gauge span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;padding:0 6px}
+nav{display:flex;gap:2px;padding:0 16px;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:10px 14px;white-space:nowrap}
+nav button.on{border-bottom-color:var(--accent);font-weight:600}
+main{flex:1;min-height:0;display:flex;flex-direction:column}
+.tab{display:none;flex:1;min-height:0;flex-direction:column;overflow:auto;padding:12px 16px;gap:12px}
+.tab.on{display:flex}
+#tab-jeux{overflow:hidden}
+.filters{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:8px 10px}
+.filters label.f{display:flex;gap:4px;align-items:center;font-size:13px}
+.filters select{max-width:170px}
+.msel{position:relative}
+.msel-btn{padding:5px 8px;min-width:120px;text-align:left;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msel-btn.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+.msel-pop{position:absolute;top:calc(100% + 4px);left:0;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:8px;width:280px;max-width:calc(100vw - 32px)}
+.msel-list{max-height:320px;overflow:auto}
+.msel-list label{display:flex;gap:8px;align-items:center;padding:4px 4px;border-radius:4px}
+.msel-list label:hover{background:var(--soft)}
+.msel-list .n{margin-left:auto;color:var(--muted);font-size:12px}
+#list{flex:1;min-height:160px;overflow:auto;position:relative;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}
+#spacer{position:relative}
+.r{position:absolute;left:0;right:0;height:30px;display:grid;grid-template-columns:28px minmax(160px,1fr) 70px 46px 52px 130px 80px 70px 120px;align-items:center;gap:6px;padding:0 8px;border-bottom:1px solid var(--line);font-size:13px;white-space:nowrap}
+.r>*{overflow:hidden;text-overflow:ellipsis}
+.r.sel{background:var(--row-sel)}
+.r.h{background:var(--soft);font-weight:600;grid-template-columns:28px 1fr auto;cursor:pointer}
+.badge{display:inline-block;font-size:11px;padding:0 5px;border-radius:4px;border:1px solid var(--line);margin-right:3px;line-height:16px}
+.badge.on{border-color:var(--ok);color:var(--ok)}
+.badge.v{border-color:var(--accent);color:var(--accent)}
+.p1{color:var(--ok)}.p2{color:var(--accent)}.p3{color:var(--warn)}.p4{color:var(--bad)}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:8px 10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+.card h3{margin:0 0 8px;font-size:15px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px}
+.setting{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:5px 0;border-bottom:1px dashed var(--line)}
+.setting:last-child{border-bottom:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips label{border:1px solid var(--line);border-radius:14px;padding:2px 10px;font-size:13px}
+.chips input{margin-right:4px}
+.alert{border-left:4px solid var(--warn);background:var(--soft);padding:8px 12px;border-radius:4px}
+.alert.bad{border-color:var(--bad)}
+table.t{border-collapse:collapse;width:100%}
+table.t td,table.t th{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:top}
+.item{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item .grow{min-width:0}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+#modal.on{display:flex}
+#modal .box{background:var(--panel);border-radius:10px;max-width:640px;width:100%;max-height:90vh;overflow:auto;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+#modal h3{margin:0 0 10px}
+.prog{height:12px;background:var(--soft);border-radius:6px;overflow:hidden;margin:10px 0}
+.prog div{height:100%;background:var(--accent);width:0;transition:width .3s}
+pre.log{background:var(--soft);padding:8px;border-radius:6px;max-height:220px;overflow:auto;font-size:12px;white-space:pre-wrap}
+.toast{position:fixed;bottom:16px;right:16px;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:8px;max-width:420px;z-index:20;display:none}
+.padgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 14px}
+.padgrid .pe{display:grid;grid-template-columns:110px 1fr auto;gap:6px;align-items:center}
+@media (max-width:760px){
+  .r{grid-template-columns:28px 1fr 60px 70px}
+  .r>.c-y,.r>.c-p,.r>.c-g,.r>.c-w,.r>.c-b{display:none}
+  #target{width:100%}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <span class="brand">Recalprep</span>
+    <span class="muted small">Collection :</span>
+    <span id="base" class="small" style="max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+    <button id="b-base" class="small">Changer…</button>
+    <span class="grow"></span>
+    <input id="target" type="text" placeholder="IP de la Recalbox (ex : 192.168.1.64) ou dossier">
+    <button id="b-creds" class="small" title="Identifiants SMB (rarement utiles)">…</button>
+    <button id="b-connect" class="primary">Connecter</button>
+    <span id="conn" class="small muted">Pas connecté</span>
+    <button id="b-power" disabled title="Redémarrer ou éteindre la Recalbox connectée">Redémarrer…</button>
+  </div>
+  <div id="creds" class="row" style="display:none">
+    <span class="small muted">Identifiants du partage (vide = invité, puis root/recalboxroot) :</span>
+    <input id="user" type="text" placeholder="utilisateur" style="width:130px">
+    <input id="pass" type="password" placeholder="mot de passe" style="width:130px">
+  </div>
+  <div class="gauge" id="gauge"><span id="gauge-t">Connecte-toi à une Recalbox pour voir la place sur la carte</span></div>
+</header>
+<nav id="tabs">
+  <button data-t="jeux" class="on">Jeux</button>
+  <button data-t="config">Configuration</button>
+  <button data-t="pads">Manettes</button>
+  <button data-t="presets">Préréglages</button>
+  <button data-t="scrape">Images et infos</button>
+</nav>
+<main>
+  <!-- ===================== JEUX ===================== -->
+  <section class="tab on" id="tab-jeux">
+    <div class="filters" id="filters">
+      <input id="f-q" type="search" placeholder="Rechercher…" style="width:170px">
+      <span class="f msel" id="m-sys"></span>
+      <label class="f">Écran <select id="f-or"><option value="">Tous</option><option value="h">Horizontal</option><option value="v">Vertical</option></select></label>
+      <span class="f msel" id="m-pl"></span>
+      <label class="f">Commande <select id="f-ct"><option value="">Toutes</option><option value="joy2">Joystick 2 dir.</option><option value="joy4">Joystick 4 dir.</option><option value="joy8">Joystick 8 dir.</option><option value="analog">Analogique</option></select></label>
+      <label class="f">Boutons max <select id="f-bt"><option value="">Tous</option><option>1</option><option>2</option><option>3</option><option>4</option><option>6</option></select></label>
+      <label class="f">Genre <select id="f-ge"></select></label>
+      <label class="f">Région <select id="f-re"></select></label>
+      <label class="f">Années <select id="f-de"></select></label>
+      <label class="f">Éditeur <select id="f-ma"></select></label>
+      <label class="f">État <select id="f-st"><option value="">Tous</option><option value="on">Déjà sur la Recalbox</option><option value="off">Pas encore installés</option><option value="sel">Cochés</option><option value="rem">Seulement sur la Recalbox</option></select></label>
+      <label class="f">Taille max <select id="f-sz"><option value="">Toutes</option><option value="10">10 Mo</option><option value="50">50 Mo</option><option value="100">100 Mo</option><option value="500">500 Mo</option><option value="1024">1 Go</option></select></label>
+      <label class="f">Jouable sur <select id="f-pw"><option value="">Tous</option><option value="1">Pi 3 (léger)</option><option value="2">Pi 4 (jusqu'à moyen)</option><option value="3">Pi 5 (jusqu'à lourd)</option></select></label>
+      <label class="f">Trier <select id="f-so"><option value="name">Nom</option><option value="big">Poids (gros d'abord)</option><option value="small">Poids (petits d'abord)</option><option value="heavy">Puissance (lourds d'abord)</option><option value="light">Puissance (légers d'abord)</option><option value="year">Année</option></select></label>
+      <label class="f"><input type="checkbox" id="f-cock"> Cocktail</label>
+      <label class="f"><input type="checkbox" id="f-clone"> Masquer clones</label>
+      <label class="f"><input type="checkbox" id="f-hack"> Masquer hacks</label>
+      <label class="f"><input type="checkbox" id="f-fp"> Free Play possible</label>
+      <button id="f-reset" class="small">Réinitialiser</button>
+    </div>
+    <div id="list"><div id="spacer"></div></div>
+    <div class="bar">
+      <span id="count" class="small"></span>
+      <span class="grow"></span>
+      <button id="b-on">Cocher l'affichage</button>
+      <button id="b-off">Décocher l'affichage</button>
+      <button id="b-clear">Tout décocher</button>
+      <button id="b-present" title="Cocher exactement ce qui est déjà sur la Recalbox">Reprendre la Recalbox</button>
+    </div>
+    <div class="bar">
+      <label>BIOS <select id="o-bios"><option value="utiles">utiles aux jeux cochés</option><option value="tous">tous</option><option value="aucun">aucun</option></select></label>
+      <label><input type="checkbox" id="o-extras" checked> Listes de jeux et images</label>
+      <label><input type="checkbox" id="o-del"> Supprimer les jeux décochés de la Recalbox</label>
+      <span class="grow"></span>
+      <span id="plan" class="small muted"></span>
+      <button id="b-wipe" class="danger">Vider la Recalbox…</button>
+      <button id="b-apply" class="primary">Appliquer sur la Recalbox</button>
+    </div>
+  </section>
+
+  <!-- ===================== CONFIGURATION ===================== -->
+  <section class="tab" id="tab-config">
+    <div id="cfg-msg" class="alert">Connecte-toi à une Recalbox pour lire sa configuration.</div>
+    <div id="cfg" class="grid2"></div>
+    <div class="bar" id="cfg-bar" style="display:none">
+      <span class="small muted">Une copie de recalbox.conf est gardée sur l'ordinateur avant chaque enregistrement. Wi-Fi, mots de passe et partage réseau ne sont jamais modifiés.</span>
+      <span class="grow"></span>
+      <button id="b-restore">Restaurer une sauvegarde…</button>
+      <button id="b-cfg-reload">Relire</button>
+      <button id="b-cfg-save" class="primary">Enregistrer sur la Recalbox</button>
+    </div>
+  </section>
+
+  <!-- ===================== MANETTES ===================== -->
+  <section class="tab" id="tab-pads">
+    <div class="card">
+      <h3>Configurer une manette à la main</h3>
+      <p class="small muted" style="margin-top:0">Pour les manettes que Recalbox ne retient pas, ou une borne à 4 boutons (START + 3 actions, sans SELECT ni HOTKEY). Le fichier des manettes est sauvegardé sur l'ordinateur avant d'être modifié. Redémarre la Recalbox ensuite.</p>
+      <div class="row"><button id="b-pads">Chercher les manettes vues par la Recalbox</button><select id="pad-list" style="flex:1;min-width:200px"></select></div>
+      <div class="row" style="margin-top:8px">
+        <label>GUID <input id="pad-guid" type="text" style="width:290px"></label>
+        <label>Axes <input id="pad-ax" type="number" min="0" max="16" value="2" style="width:60px"></label>
+        <label>Croix <input id="pad-ha" type="number" min="0" max="4" value="0" style="width:60px"></label>
+        <label>Boutons <input id="pad-bt" type="number" min="0" max="32" value="8" style="width:60px"></label>
+        <span id="pad-name" class="small muted"></span>
+      </div>
+      <div id="pad-map" class="padgrid" style="margin-top:12px"></div>
+      <div class="row" style="margin-top:12px">
+        <button id="b-pad-std">Disposition simple</button>
+        <button id="b-pad-b4">Disposition borne 4 boutons</button>
+        <span class="grow"></span>
+        <button id="b-pad-save" class="primary">Enregistrer cette manette</button>
+      </div>
+      <p class="small muted" id="pad-help">« Appuyer » : branche la même manette sur cet ordinateur, clique, puis appuie sur le bouton dans les 6 secondes. Vérifie ensuite en jeu : la numérotation peut différer sur la Recalbox.</p>
+    </div>
+  </section>
+
+  <!-- ===================== PREREGLAGES ===================== -->
+  <section class="tab" id="tab-presets">
+    <div class="grid2">
+      <div class="card">
+        <h3>Sélections de jeux</h3>
+        <p class="small muted" style="margin-top:0">Une liste de jeux cochés, réutilisable sur d'autres Recalbox.</p>
+        <div class="row"><input id="sel-name" type="text" placeholder="Nom (ex : Borne 4 boutons)" class="grow"><button id="b-sel-save">Enregistrer les jeux cochés</button></div>
+        <div id="sel-list" style="margin-top:8px"></div>
+      </div>
+      <div class="card">
+        <h3>Profils de borne</h3>
+        <p class="small muted" style="margin-top:0">Un ensemble de réglages (menus, Free Play, rotation, quitter, consoles masquées) à appliquer d'un clic.</p>
+        <div class="row"><input id="prof-name" type="text" placeholder="Nom du profil" class="grow"><label class="small"><input type="checkbox" id="prof-ign" checked> avec les consoles masquées</label><button id="b-prof-save">Enregistrer la config actuelle</button></div>
+        <div id="prof-list" style="margin-top:8px"></div>
+      </div>
+      <div class="card">
+        <h3>Instantanés de Recalbox</h3>
+        <p class="small muted" style="margin-top:0">Sauvegarde de la configuration, des manettes, des réglages par console et de la liste des jeux. Sert à restaurer une machine ou à en cloner une autre.</p>
+        <div class="row"><button id="b-snap">Faire un instantané de la Recalbox connectée</button></div>
+        <div id="snap-list" style="margin-top:8px"></div>
+      </div>
+    </div>
+    <p class="small muted">Les préréglages sont des fichiers JSON du dossier <b>profils</b> de l'outil, et les instantanés des zip du dossier <b>sauvegardes_recalbox</b> de la collection : on peut les copier ou les partager.</p>
+  </section>
+
+  <!-- ===================== SCRAPING ===================== -->
+  <section class="tab" id="tab-scrape">
+    <div class="grid2">
+      <div class="card">
+        <h3>Préparer les images et les fiches</h3>
+        <p class="small muted" style="margin-top:0">Travaille sur la collection de l'ordinateur : une seule fois pour toutes les Recalbox. Les informations déjà présentes sont gardées. Ensuite, « Appliquer » avec « Listes de jeux et images » envoie le tout.</p>
+        <div class="setting"><span>Jeux concernés</span><select id="s-scope"><option value="sel">Jeux cochés</option><option value="shown">Jeux affichés</option><option value="all">Toute la collection</option></select></div>
+        <div class="setting"><span>Image</span><select id="s-kind"><option value="snap">Capture en jeu</option><option value="title">Écran titre</option><option value="boxart">Jaquette</option></select></div>
+        <div class="setting"><span>Largeur maximale (pixels)</span><input id="s-w" type="number" min="160" max="1920" step="20" style="width:90px"></div>
+        <div class="setting"><span>Qualité JPEG</span><input id="s-q" type="number" min="40" max="95" style="width:90px"></div>
+        <div class="setting"><span>Remplacer les images existantes</span><input type="checkbox" id="s-ovi"></div>
+        <div class="setting"><span>Remplacer les infos existantes</span><input type="checkbox" id="s-ovf"></div>
+        <div class="setting"><span>Fiches arcade intégrées (hors ligne)</span><input type="checkbox" id="s-arc"></div>
+        <div class="setting"><span>Images libretro-thumbnails (gratuit, sans compte)</span><input type="checkbox" id="s-lib"></div>
+        <div class="row" style="margin-top:10px"><button id="b-s-plan">Voir ce qui manque</button><span class="grow"></span><button id="b-s-run" class="primary">Lancer</button></div>
+        <div id="s-plan" class="small" style="margin-top:8px"></div>
+        <p id="s-pillow" class="small warnc"></p>
+      </div>
+      <div class="card">
+        <h3>ScreenScraper <span class="badge">option, expérimental</span></h3>
+        <p class="small muted" style="margin-top:0">Ajoute descriptions, notes et images plus complètes. Demande des identifiants développeur ScreenScraper (à demander sur screenscraper.fr) ; un compte utilisateur gratuit donne plus de requêtes. Sans identifiants, cette option reste coupée.</p>
+        <div class="setting"><span>Utiliser ScreenScraper</span><input type="checkbox" id="s-ss"></div>
+        <div class="setting"><span>Compte (utilisateur)</span><input id="s-ssu" type="text" style="width:160px"></div>
+        <div class="setting"><span>Mot de passe</span><input id="s-ssp" type="password" style="width:160px" placeholder=""></div>
+        <div class="setting"><span>Identifiant développeur</span><input id="s-ssd" type="text" style="width:160px"></div>
+        <div class="setting"><span>Mot de passe développeur</span><input id="s-ssdp" type="password" style="width:160px"></div>
+        <div class="setting"><span>Retenir les mots de passe sur cet ordinateur</span><input type="checkbox" id="s-rem"></div>
+        <details style="margin-top:8px"><summary class="small">Avancé</summary>
+          <div class="setting"><span class="small">Jeton GitHub (si la limite de 60 listes par heure est atteinte)</span><input id="s-gh" type="password" style="width:160px"></div>
+          <div class="row"><button id="b-s-forget" class="small">Oublier les mots de passe enregistrés</button></div>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="modal"><div class="box" id="mbox"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const TOKEN = "__TOKEN__";
+const PAGE_VERSION = "0.9.2";   /* doit suivre recalprep/__init__.py */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const S = {state:null, games:[], by:{}, sel:new Set(), remote:null, rows:[], shown:[], collapsed:new Set(), cfg:null, plan:null};
+const ROW = 30;
+
+async function api(path, data){
+  const opt = data === undefined ? {} : {method:"POST", headers:{"Content-Type":"application/json","X-Recalprep":TOKEN}, body:JSON.stringify(data)};
+  let r;
+  try { r = await fetch("/api/" + path, opt); } catch(e){ throw new Error("l'outil ne répond plus : relance-le"); }
+  const j = await r.json().catch(() => ({error:"réponse illisible"}));
+  if (r.status === 403) throw new Error("l'outil a été relancé depuis l'ouverture de cette page : recharge-la (touche F5)");
+  if (!r.ok) throw new Error(j.error || ("erreur " + r.status));
+  return j;
+}
+function fmt(b){ if (b == null) return "?"; const u=["o","Ko","Mo","Go","To"]; let i=0; b=Number(b); while (Math.abs(b)>=1024 && i<4){b/=1024;i++;} return (i?b.toFixed(b<10?2:1):b)+" "+u[i]; }
+function toast(msg, ms=4000){ const t=$("toast"); t.textContent=msg; t.style.display="block"; clearTimeout(toast.h); toast.h=setTimeout(()=>t.style.display="none", ms); }
+function fail(e){ modal(`<h3>Problème</h3><p>${esc(e.message||e)}</p>`, [["Fermer"]]); }
+
+/* ---------- fenetre modale ---------- */
+function modal(html, buttons){
+  return new Promise(res => {
+    $("mbox").innerHTML = html + `<div class="row" style="justify-content:flex-end;margin-top:14px" id="mbtns"></div>`;
+    (buttons || [["OK", true, "primary"]]).forEach(([label, val, cls]) => {
+      const b = document.createElement("button"); b.textContent = label; if (cls) b.className = cls;
+      b.onclick = () => { closeModal(); res(val); }; $("mbtns").appendChild(b);
+    });
+    $("modal").classList.add("on");
+  });
+}
+function closeModal(){ $("modal").classList.remove("on"); }
+const confirmBox = (title, html, ok="Continuer", cls="primary") => modal(`<h3>${esc(title)}</h3>${html}`, [["Annuler", false], [ok, true, cls]]);
+
+async function runTask(resp, onDone){
+  $("mbox").innerHTML = `<h3 id="t-title">…</h3><div class="prog"><div id="t-bar"></div></div><div id="t-status" class="small"></div><pre class="log" id="t-log"></pre><div class="row" style="justify-content:flex-end" id="t-btns"></div>`;
+  $("modal").classList.add("on");
+  for (;;){
+    let t;
+    try { t = await api("task?id=" + resp.task); } catch(e){ $("t-status").textContent = e.message; break; }
+    $("t-title").textContent = t.title; $("t-bar").style.width = (t.progress*100).toFixed(1) + "%";
+    $("t-status").textContent = t.status; $("t-log").textContent = t.log.join("\n"); $("t-log").scrollTop = 1e9;
+    if (t.done){
+      const b = document.createElement("button"); b.textContent = "Fermer"; b.className = "primary"; b.onclick = closeModal; $("t-btns").appendChild(b);
+      if (t.error) $("t-status").innerHTML = `<b class="bad">Erreur : ${esc(t.error)}</b>`;
+      if (onDone) try { await onDone(t); } catch(e){ toast(e.message); }
+      return t;
+    }
+    await new Promise(r => setTimeout(r, 500));
+  }
+}
+
+/* ---------- onglets ---------- */
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x.id === "tab-" + b.dataset.t));
+  if (b.dataset.t === "config" && S.remote && !S.cfg) loadConfig();
+  if (b.dataset.t === "presets") loadPresets();
+  if (b.dataset.t === "jeux") render();
+  try { localStorage.setItem("recalprep-tab", b.dataset.t); } catch(e){}
+});
+
+/* ---------- etat, collection ---------- */
+async function loadState(){
+  S.state = await api("state");
+  if (S.state.version !== PAGE_VERSION && !S.warnedVersion){
+    S.warnedVersion = true;
+    modal(`<h3>Relance l'outil</h3><p>L'outil a été mis à jour, mais c'est encore l'ancienne version qui tourne (${esc(S.state.version)} au lieu de ${PAGE_VERSION}) : certains réglages n'apparaissent pas.</p>
+      <p>Ferme la fenêtre noire « Recalprep » (ou toutes, s'il y en a plusieurs), puis relance <b>lancer-windows.bat</b>.</p>`, [["Compris", true, "primary"]]);
+  }
+  $("base").textContent = S.state.base; $("base").title = S.state.base;
+  if (S.state.settings.target && !$("target").value) $("target").value = S.state.settings.target;
+  if (S.state.settings.user) $("user").value = S.state.settings.user;
+  $("s-pillow").textContent = S.state.pillow ? "" : "Pillow n'est pas installé : les images seront gardées telles quelles (plus lourdes).";
+  fillScrape(S.state.scrape);
+}
+async function loadGames(){
+  const r = await api("games");
+  S.games = r.games; S.by = {}; S.games.forEach(g => S.by[g.key] = g);
+  S.sel = new Set([...S.sel].filter(k => S.by[k]));
+  buildFilterLists(); applyFilters();
+  if (!S.state.has_roms) modal(`<h3>Choisis ta collection</h3><p>Aucun dossier <b>roms</b> dans <code>${esc(S.state.base)}</code>. Indique le dossier qui contient <b>roms</b> (et <b>bios</b>).</p>`, [["Choisir…", true, "primary"]]).then(pickBase);
+}
+async function pickBase(){
+  let path = S.state.base;
+  for (;;){
+    let r; try { r = await api("browse?path=" + encodeURIComponent(path)); } catch(e){ return fail(e); }
+    const items = r.dirs.map(d => `<div class="item"><a href="#" data-d="${esc(d)}">${esc(d)}</a></div>`).join("") || `<p class="muted">Aucun sous-dossier</p>`;
+    const roots = r.roots.map(x => `<button class="small" data-root="${esc(x)}">${esc(x)}</button>`).join(" ");
+    const val = await new Promise(res => {
+      $("mbox").innerHTML = `<h3>Dossier de la collection</h3>
+        <div class="row"><input id="pb-path" type="text" class="grow" value="${esc(r.path)}"><button id="pb-go">Aller</button></div>
+        <div class="row small" style="margin:6px 0">${roots} <button class="small" id="pb-up">Dossier parent</button>
+        ${r.has_roms ? '<span class="ok">contient roms ✓</span>' : '<span class="muted">pas de dossier roms ici</span>'}</div>
+        <div style="max-height:45vh;overflow:auto">${items}</div>
+        <div class="row" style="justify-content:flex-end;margin-top:12px"><button id="pb-cancel">Annuler</button><button id="pb-ok" class="primary" ${r.has_roms?"":"disabled"}>Utiliser ce dossier</button></div>`;
+      $("modal").classList.add("on");
+      $("mbox").querySelectorAll("[data-d]").forEach(a => a.onclick = ev => { ev.preventDefault(); res({go: r.path.replace(/[\\/]$/, "") + (r.path.includes("\\") ? "\\" : "/") + a.dataset.d}); });
+      $("mbox").querySelectorAll("[data-root]").forEach(a => a.onclick = () => res({go:a.dataset.root}));
+      $("pb-up").onclick = () => res({go:r.parent}); $("pb-go").onclick = () => res({go:$("pb-path").value});
+      $("pb-cancel").onclick = () => res(null); $("pb-ok").onclick = () => res({use:r.path});
+    });
+    if (!val){ closeModal(); return; }
+    if (val.go){ path = val.go; continue; }
+    closeModal();
+    try { await api("base", {path:val.use}); await loadState(); await loadGames(); toast("Collection chargée : " + S.games.length + " jeux"); } catch(e){ fail(e); }
+    return;
+  }
+}
+$("b-base").onclick = pickBase;
+
+/* ---------- connexion ---------- */
+$("b-creds").onclick = () => { const c=$("creds"); c.style.display = c.style.display === "none" ? "flex" : "none"; };
+$("target").addEventListener("keydown", e => { if (e.key === "Enter") $("b-connect").click(); });
+$("b-connect").onclick = async () => {
+  const b = $("b-connect"); b.disabled = true; $("conn").textContent = "Connexion…"; $("conn").className = "small muted";
+  try {
+    S.remote = await api("connect", {target:$("target").value, user:$("user").value, password:$("pass").value});
+    await loadGames(); S.sel = new Set(S.remote.present); S.cfg = null;
+    $("conn").textContent = "Connecté : " + S.remote.label; $("conn").className = "small ok";
+    applyFilters(); schedulePlan(); $("b-power").disabled = false;
+    if (document.querySelector("#tabs .on").dataset.t === "config") loadConfig();
+  } catch(e){
+    S.remote = null; $("conn").textContent = "Échec de connexion"; $("conn").className = "small bad";
+    modal(`<h3>Connexion impossible</h3><p>${esc(e.message)}</p><ul class="small">
+      <li>Vérifie que la Recalbox est allumée et sur le même réseau (son adresse est dans Menu &gt; Options réseau).</li>
+      <li>Tu peux aussi donner un dossier : partage déjà ouvert, lecteur réseau, ou carte SD lue sur l'ordinateur (dossier <b>share</b>).</li></ul>`, [["Fermer"]]);
+  } finally { b.disabled = false; drawGauge(); }
+};
+/* ---------- redemarrer / eteindre ---------- */
+const isFolder = () => S.remote && !/^\\\\/.test(S.remote.label);
+async function powerDialog(intro){
+  if (!S.remote) return toast("Connecte-toi d'abord à une Recalbox");
+  const ip = isFolder() ? `<p><label>Adresse IP de la Recalbox <input id="pw-host" type="text" placeholder="192.168.1.64" style="width:150px"></label></p>` : "";
+  S.pwAction = "reboot";
+  const ok = await modal(`<h3>${intro ? "Redémarrer maintenant ?" : "Redémarrer la Recalbox"}</h3>${intro ? `<p>${esc(intro)}</p>` : ""}
+    <p><label><input type="radio" name="pw" value="reboot" checked> Redémarrer</label> &nbsp; <label><input type="radio" name="pw" value="poweroff"> Éteindre</label></p>${ip}
+    <p class="small muted">Si un jeu est lancé sur la Recalbox, il est fermé sans sauvegarder la partie.</p>`,
+    [[intro ? "Plus tard" : "Annuler", false], ["Valider", true, "primary"]]);
+  if (!ok) return;
+  const action = S.pwAction, host = S.pwHost || "";
+  try {
+    const r = await api("power", {action, host});
+    S.remote = null; $("b-power").disabled = true; drawGauge();
+    if (action === "poweroff"){ $("conn").textContent = "Recalbox éteinte"; $("conn").className = "small muted"; toast("Recalbox éteinte. Attends que la diode verte s'arrête avant de couper le courant.", 8000); return; }
+    $("conn").textContent = "Redémarrage… (environ 1 min)"; $("conn").className = "small warnc";
+    reconnectLoop();
+  } catch(e){ fail(e); }
+}
+document.addEventListener("change", e => { if (e.target.name === "pw") S.pwAction = e.target.value; });
+document.addEventListener("input", e => { if (e.target.id === "pw-host") S.pwHost = e.target.value; });
+async function reconnectLoop(){
+  const sel = new Set(S.sel), end = Date.now() + 180000;
+  await new Promise(r => setTimeout(r, 25000));
+  while (Date.now() < end){
+    try {
+      S.remote = await api("connect", {target:$("target").value, user:$("user").value, password:$("pass").value});
+      await loadGames(); S.sel = new Set([...sel].filter(k => S.by[k])); S.cfg = null; $("b-power").disabled = false;
+      $("conn").textContent = "Connecté : " + S.remote.label; $("conn").className = "small ok";
+      toast("La Recalbox a redémarré."); applyFilters(); schedulePlan(); drawGauge();
+      if (document.querySelector("#tabs .on").dataset.t === "config") loadConfig();
+      return;
+    } catch(e){ await new Promise(r => setTimeout(r, 5000)); }
+  }
+  $("conn").textContent = "Pas reconnecté : clique sur Connecter quand la Recalbox est prête"; $("conn").className = "small bad";
+}
+$("b-power").onclick = () => powerDialog("");
+const askReboot = msg => powerDialog(msg + " Les changements seront pris en compte au redémarrage.");
+
+async function refreshRemote(){ if (!S.remote) return; S.remote = await api("remote"); const keep = new Set(S.sel); await loadGames(); S.sel = new Set([...keep].filter(k => S.by[k])); }
+
+/* ---------- filtres ---------- */
+const F = ["q","or","ct","bt","ge","re","de","ma","st","sz","pw","so"];
+function opts(id, first, values){ $(id).innerHTML = `<option value="">${first}</option>` + values.map(v => `<option>${esc(v)}</option>`).join(""); }
+function buildFilterLists(){
+  const uniq = a => [...new Set(a)].filter(Boolean).sort((x,y) => String(x).localeCompare(String(y), "fr"));
+  const nsys = {}, npl = {}; S.games.forEach(g => { if (!g.bios){ nsys[g.sys] = (nsys[g.sys]||0) + 1; npl[plKey(g)] = (npl[plKey(g)]||0) + 1; } });
+  M.sys.setItems(uniq(Object.keys(nsys)).map(x => ({v:x, l:x, n:nsys[x]})));
+  M.pl.setItems(PL.filter(([k]) => npl[k]).map(([k,l]) => ({v:k, l, n:npl[k]})));
+  opts("f-ge", "Tous", uniq(S.games.map(g => g.genre)));
+  opts("f-re", "Toutes", uniq(S.games.flatMap(g => g.regions)));
+  opts("f-de", "Toutes", uniq(S.games.filter(g => g.year >= 1970).map(g => Math.floor(g.year/10)*10 + "s")));
+  const mk = {}; S.games.forEach(g => { if (g.maker) mk[g.maker] = (mk[g.maker]||0) + 1; });
+  opts("f-ma", "Tous", uniq(Object.keys(mk).filter(m => mk[m] >= 2)));
+  try { const saved = JSON.parse(localStorage.getItem("recalprep-filters") || "{}");
+    F.forEach(k => { if (saved[k] != null && [...($("f-"+k).options||[])].some(o => o.value == saved[k]) || k === "q") $("f-"+k).value = saved[k] ?? ""; });
+    ["cock","clone","hack","fp"].forEach(k => $("f-"+k).checked = !!saved[k]);
+    M.sys.load(saved.sys); M.pl.load(saved.pl);
+  } catch(e){}
+}
+function applyFilters(){
+  const v = {}; F.forEach(k => v[k] = $("f-"+k).value); ["cock","clone","hack","fp"].forEach(k => v[k] = $("f-"+k).checked);
+  v.sys = [...M.sys.sel]; v.pl = [...M.pl.sel];
+  try { localStorage.setItem("recalprep-filters", JSON.stringify(v)); } catch(e){}
+  const q = v.q.trim().toLowerCase();
+  let list = S.games.filter(g => {
+    if (q && !(g.label.toLowerCase().includes(q) || g.name.toLowerCase().includes(q))) return false;
+    if (!M.sys.has(g.sys)) return false;
+    if (v.or === "v" && g.orient !== "v") return false;
+    if (v.or === "h" && g.orient === "v") return false;
+    if (!M.pl.has(plKey(g))) return false;
+    if (v.ct && g.ctl !== v.ct) return false;
+    if (v.bt && g.buttons != null && g.buttons > +v.bt) return false;
+    if (v.ge && g.genre !== v.ge) return false;
+    if (v.re && !g.regions.includes(v.re)) return false;
+    if (v.de && !(g.year >= +v.de.slice(0,4) && g.year < +v.de.slice(0,4) + 10)) return false;
+    if (v.ma && g.maker !== v.ma) return false;
+    if (v.st === "on" && !g.present) return false;
+    if (v.st === "off" && g.present) return false;
+    if (v.st === "sel" && !S.sel.has(g.key)) return false;
+    if (v.st === "rem" && !g.remote_only) return false;
+    if (v.sz && g.size > +v.sz * 1048576) return false;
+    if (v.pw && g.power > +v.pw) return false;
+    if (v.cock && !g.cocktail) return false;
+    if (v.clone && g.clone) return false;
+    if (v.hack && g.hack) return false;
+    if (v.fp && !g.freeplay) return false;
+    if (g.bios) return false;
+    return true;
+  });
+  const cmp = {name:(a,b) => a.label.localeCompare(b.label, "fr"), big:(a,b) => b.size-a.size, small:(a,b) => a.size-b.size,
+               heavy:(a,b) => b.power-a.power || a.label.localeCompare(b.label,"fr"), light:(a,b) => a.power-b.power || a.label.localeCompare(b.label,"fr"),
+               year:(a,b) => (a.year||9999)-(b.year||9999)}[v.so || "name"];
+  list.sort((a,b) => a.sys.localeCompare(b.sys) || cmp(a,b));
+  S.shown = list;
+  const rows = []; let cur = null;
+  for (const g of list){
+    if (g.sys !== cur){ cur = g.sys; rows.push({h:cur}); }
+    if (!S.collapsed.has(cur)) rows.push(g);
+  }
+  S.rows = rows; $("spacer").style.height = rows.length * ROW + "px";
+  render(); updateCount();
+}
+F.forEach(k => $("f-"+k).addEventListener(k === "q" ? "input" : "change", applyFilters));
+
+/* listes a cocher (consoles, joueurs) : rien de coche = tout */
+class Multi {
+  constructor(id, label, o){
+    this.id = id; this.o = o; this.sel = new Set(); this.items = [];
+    const box = this.box = $("m-" + id);
+    box.innerHTML = `${esc(label)} <button type="button" class="msel-btn" aria-haspopup="true" aria-expanded="false"></button>
+      <div class="msel-pop" hidden>${o.search ? `<input type="search" placeholder="${esc(o.search)}" style="width:100%;margin-bottom:6px">` : ""}
+      <div class="row" style="margin-bottom:6px"><button type="button" class="small" data-a="all">Tout cocher</button><button type="button" class="small" data-a="none">Tout décocher</button></div>
+      <div class="small muted" style="margin-bottom:4px">Rien de coché = ${esc(o.all.toLowerCase())}</div><div class="msel-list"></div></div>`;
+    this.btn = box.querySelector(".msel-btn"); this.pop = box.querySelector(".msel-pop");
+    this.q = box.querySelector("input[type=search]"); this.list = box.querySelector(".msel-list");
+    this.btn.onclick = e => { e.stopPropagation(); this.toggle(); };
+    if (this.q) this.q.addEventListener("input", () => this.drawList());
+    this.list.addEventListener("change", e => { const c = e.target; c.checked ? this.sel.add(c.value) : this.sel.delete(c.value); this.drawBtn(); applyFilters(); });
+    box.querySelector('[data-a="all"]').onclick = () => { this.shown().forEach(i => this.sel.add(i.v)); this.drawList(); this.drawBtn(); applyFilters(); };
+    box.querySelector('[data-a="none"]').onclick = () => { this.sel.clear(); this.drawList(); this.drawBtn(); applyFilters(); };
+    this.drawBtn();
+  }
+  shown(){ const q = this.q ? this.q.value.trim().toLowerCase() : ""; return this.items.filter(i => !q || i.l.toLowerCase().includes(q)); }
+  setItems(items){ this.items = items; this.sel = new Set([...this.sel].filter(v => items.some(i => i.v === v))); this.drawBtn(); if (!this.pop.hidden) this.drawList(); }
+  load(saved){ this.sel = new Set((Array.isArray(saved) ? saved : []).filter(v => this.items.some(i => i.v === v))); this.drawBtn(); }
+  has(v){ return !this.sel.size || this.sel.has(v); }
+  clear(){ this.sel.clear(); this.drawBtn(); }
+  drawBtn(){
+    const n = this.sel.size, names = this.items.filter(i => this.sel.has(i.v)).map(i => i.l);
+    this.btn.textContent = (n === 0 || n === this.items.length ? this.o.all : n === 1 ? names[0] : n + " " + this.o.unit) + " ▾";
+    this.btn.title = n ? names.join(", ") : this.o.all;
+    this.btn.classList.toggle("on", n > 0 && n < this.items.length);
+  }
+  drawList(){
+    this.list.innerHTML = this.shown().map(i => `<label><input type="checkbox" value="${esc(i.v)}" ${this.sel.has(i.v) ? "checked" : ""}>${esc(i.l)}<span class="n">${i.n ?? ""}</span></label>`).join("")
+      || `<p class="small muted">Rien à afficher</p>`;
+  }
+  toggle(open){
+    open = open ?? this.pop.hidden;
+    if (open) Object.values(M).forEach(m => m !== this && m.toggle(false));
+    this.pop.hidden = !open; this.btn.setAttribute("aria-expanded", open);
+    if (open){ if (this.q) this.q.value = ""; this.drawList(); if (this.q) this.q.focus(); }
+  }
+}
+const PL = [["1","1 joueur"],["2","2 joueurs"],["3","3 joueurs"],["4","4 joueurs"],["5","5 joueurs et plus"],["?","Non précisé"]];
+const plKey = g => !g.players ? "?" : g.players >= 5 ? "5" : String(g.players);
+const M = {sys: new Multi("sys", "Console", {all:"Toutes", unit:"consoles", search:"Chercher une console…"}),
+           pl: new Multi("pl", "Joueurs", {all:"Tous", unit:"choix"})};
+document.addEventListener("click", e => Object.values(M).forEach(m => { if (!m.pop.hidden && !m.box.contains(e.target)) m.toggle(false); }));
+document.addEventListener("keydown", e => { if (e.key === "Escape") Object.values(M).forEach(m => m.toggle(false)); });
+
+$("f-reset").onclick = () => { Object.values(M).forEach(m => m.clear()); F.forEach(k => $("f-"+k).value = k === "so" ? "name" : ""); ["cock","clone","hack","fp"].forEach(k => $("f-"+k).checked = false); applyFilters(); };
+
+/* ---------- liste (affichage virtuel) ---------- */
+const PW = ["", "léger", "moyen", "lourd", "très lourd"];
+function sysStats(sys){
+  let n=0, ns=0, w=0; for (const g of S.shown) if (g.sys === sys){ n++; if (S.sel.has(g.key)){ ns++; } }
+  for (const k of S.sel){ const g = S.by[k]; if (g && g.sys === sys) w += g.size; }
+  return {n, ns, w};
+}
+function render(){
+  const box = $("list"), top = box.scrollTop, h = box.clientHeight;
+  const a = Math.max(0, Math.floor(top/ROW) - 10), b = Math.min(S.rows.length, Math.ceil((top+h)/ROW) + 10);
+  let html = "";
+  for (let i = a; i < b; i++){
+    const r = S.rows[i], y = i*ROW;
+    if (r.h){
+      const st = sysStats(r.h), all = st.n && st.ns === st.n;
+      html += `<div class="r h" style="top:${y}px" data-h="${esc(r.h)}"><input type="checkbox" data-hs="${esc(r.h)}" ${all?"checked":""}>
+        <span>${S.collapsed.has(r.h) ? "▸" : "▾"} ${esc(r.h)}</span><span class="small muted">${st.n} affiché(s), ${st.ns} coché(s) · ${fmt(st.w)} au total</span></div>`;
+    } else {
+      const s = S.sel.has(r.key);
+      html += `<div class="r${s?" sel":""}" style="top:${y}px" data-k="${esc(r.key)}" title="${esc(r.fullname || r.name)}">
+        <input type="checkbox" ${s?"checked":""}><span>${esc(r.label)}</span><span class="c-y muted">${r.year||""}</span>
+        <span class="c-p muted">${r.players ? r.players+" j." : ""}</span><span class="c-b muted">${r.buttons ? r.buttons+" bt" : ""}</span>
+        <span class="c-g muted">${esc(r.genre||"")}</span><span>${r.remote_only && r.is_dir ? "—" : fmt(r.size)}</span><span class="c-w p${r.power}">${PW[r.power]||""}</span>
+        <span>${r.remote_only?'<span class="badge warnc" title="Sur la Recalbox mais pas dans la collection de l\'ordinateur : décoche-le et coche « Supprimer les jeux décochés » pour le retirer">seulement sur la Recalbox</span>':r.present?'<span class="badge on">installé</span>':""}${r.orient==="v"?'<span class="badge v">vertical</span>':""}${r.freeplay?'<span class="badge">free play</span>':""}${r.hack?'<span class="badge">hack</span>':""}</span></div>`;
+    }
+  }
+  $("spacer").innerHTML = html;
+}
+$("list").addEventListener("scroll", () => requestAnimationFrame(render));
+window.addEventListener("resize", () => render());
+$("spacer").addEventListener("click", e => {
+  const hs = e.target.closest("[data-hs]");
+  if (hs){ const sys = hs.dataset.hs, on = hs.checked; S.shown.forEach(g => { if (g.sys === sys) on ? S.sel.add(g.key) : S.sel.delete(g.key); }); changed(); return; }
+  const h = e.target.closest("[data-h]");
+  if (h){ S.collapsed.has(h.dataset.h) ? S.collapsed.delete(h.dataset.h) : S.collapsed.add(h.dataset.h); applyFilters(); return; }
+  const r = e.target.closest("[data-k]");
+  if (r){ const k = r.dataset.k; S.sel.has(k) ? S.sel.delete(k) : S.sel.add(k); changed(); }
+});
+function changed(){ render(); updateCount(); schedulePlan(); }
+function updateCount(){
+  let w = 0; for (const k of S.sel) w += (S.by[k]||{}).size || 0;
+  $("count").textContent = `${S.shown.length} affiché(s) sur ${S.games.length} · ${S.sel.size} coché(s) (${fmt(w)})`;
+}
+$("b-on").onclick = () => { S.shown.forEach(g => S.sel.add(g.key)); changed(); };
+$("b-off").onclick = () => { S.shown.forEach(g => S.sel.delete(g.key)); changed(); };
+$("b-clear").onclick = () => { S.sel.clear(); changed(); };
+$("b-present").onclick = () => { if (!S.remote) return toast("Connecte-toi d'abord"); S.sel = new Set(S.remote.present); changed(); };
+["o-bios","o-extras","o-del"].forEach(id => $(id).addEventListener("change", schedulePlan));
+
+/* ---------- plan et jauge ---------- */
+function schedulePlan(){ clearTimeout(schedulePlan.h); schedulePlan.h = setTimeout(doPlan, 350); }
+async function doPlan(){
+  if (!S.remote){ S.plan = null; $("plan").textContent = ""; drawGauge(); return; }
+  try {
+    S.plan = await api("plan", {selection:[...S.sel], delete_unselected:$("o-del").checked, bios_mode:$("o-bios").value});
+    const p = S.plan;
+    $("plan").textContent = `${p.copy.length} à copier (${p.add_txt})` + (p.deps.length ? ` dont ${p.deps.length} fichier(s) requis` : "") + (p.delete.length ? ` · ${p.delete.length} à supprimer (${p.gain_txt})` : "")
+      + (p.unchecked_present ? ` · ${p.unchecked_present} décoché(s) resteront sur la Recalbox` : "");
+    $("o-del").parentElement.classList.toggle("warnc", !!p.unchecked_present);
+  } catch(e){ $("plan").textContent = e.message; }
+  drawGauge();
+}
+function drawGauge(){
+  const g = $("gauge"), r = S.remote;
+  g.querySelectorAll("div").forEach(d => d.remove());
+  if (!r){ $("gauge-t").textContent = "Connecte-toi à une Recalbox pour voir la place sur la carte"; return; }
+  if (r.total == null){ $("gauge-t").textContent = "Place sur la carte inconnue (le partage ne la donne pas)"; return; }
+  const used = r.total - r.free, add = S.plan ? S.plan.add_size + S.plan.bios_size : 0, gain = S.plan ? S.plan.gain : 0;
+  const after = used + add - gain, pc = x => Math.max(0, Math.min(100, x / r.total * 100));
+  const full = after > r.total - 30*1048576;
+  const seg = (l, w, c) => { const d = document.createElement("div"); d.style.left = l + "%"; d.style.width = w + "%"; d.style.background = c; g.insertBefore(d, $("gauge-t")); };
+  seg(0, pc(Math.min(used, after)), "var(--used)");
+  if (after > used) seg(pc(used), pc(after) - pc(used), full ? "var(--bad)" : "var(--ok)");
+  else if (after < used) seg(pc(after), pc(used) - pc(after), "color-mix(in srgb, var(--used) 35%, transparent)");
+  let t = `Carte : ${fmt(used)} utilisés sur ${fmt(r.total)} (${(used/r.total*100).toFixed(0)} %)`;
+  if (add || gain){ t += `  →  après : ${fmt(after)} (${(after/r.total*100).toFixed(0)} %)`; if (after > r.total) t += ` — ÇA NE RENTRE PAS, il manque ${fmt(after - r.total)}`; else if (full) t += " — carte pleine"; }
+  $("gauge-t").textContent = t;
+}
+
+/* ---------- appliquer / vider ---------- */
+$("b-apply").onclick = async () => {
+  if (!S.remote) return toast("Connecte-toi d'abord à une Recalbox");
+  await doPlan(); const p = S.plan; if (!p) return;
+  if (!p.copy.length && !p.delete.length && !p.bios.length && !$("o-extras").checked) return toast("Rien à faire : la Recalbox est déjà à jour.");
+  const r = S.remote, after = r.total != null ? r.total - r.free + p.add_size + p.bios_size - p.gain : null;
+  let warn = after != null && after > r.total ? `<div class="alert bad">La sélection ne rentre pas sur la carte : il manque ${fmt(after - r.total)}. Les jeux qui ne rentrent pas seront sautés.</div>` : "";
+  const ok = await confirmBox("Appliquer sur la Recalbox", `${warn}<ul>
+    <li><b>${p.copy.length}</b> jeu(x) à copier (${p.add_txt})${p.deps.length ? ", dont " + p.deps.length + " fichier(s) requis (parent / BIOS arcade)" : ""}</li>
+    <li><b>${p.bios.length}</b> BIOS (seulement ceux qui manquent seront copiés)</li>
+    ${p.delete.length ? `<li class="bad"><b>${p.delete.length}</b> jeu(x) supprimé(s) de la Recalbox (${p.gain_txt})</li>` : ""}
+    ${$("o-extras").checked ? "<li>Listes de jeux et images des consoles concernées</li>" : ""}</ul>`, "Appliquer");
+  if (!ok) return;
+  try {
+    const t = await api("apply", {selection:[...S.sel], delete_unselected:$("o-del").checked, bios_mode:$("o-bios").value, extras:$("o-extras").checked});
+    await runTask(t, async t => {
+      if (t.result){ const f = t.result.failed || []; $("t-status").innerHTML = `<b>${t.result.copied} copié(s), ${t.result.deleted} supprimé(s).</b>` + (f.length ? `<div class="alert bad small">${f.map(esc).join("<br>")}</div>` : ""); }
+      await refreshRemote(); applyFilters(); schedulePlan();
+      if (t.result && (t.result.copied || t.result.deleted)){
+        const b = document.createElement("button"); b.textContent = "Redémarrer la Recalbox";
+        b.title = "Pour que la Recalbox affiche les nouveaux jeux"; b.onclick = () => { closeModal(); powerDialog(""); };
+        $("t-btns").prepend(b);
+        $("t-status").insertAdjacentHTML("beforeend", '<p class="small muted">Redémarre la Recalbox pour qu\'elle affiche les changements.</p>');
+      }
+    });
+  } catch(e){ fail(e); }
+};
+$("b-wipe").onclick = async () => {
+  if (!S.remote) return toast("Connecte-toi d'abord à une Recalbox");
+  const v = await new Promise(res => {
+    $("mbox").innerHTML = `<h3>Vider la Recalbox</h3><p>Supprime les jeux de la Recalbox (toutes consoles). Conservés dans tous les cas : réglages, Wi-Fi, thèmes, manettes, réglages Free Play / boutons.</p>
+      <label><input type="checkbox" id="w-bios"> BIOS aussi</label><br><label><input type="checkbox" id="w-temp" checked> Fichiers temporaires et anciennes copies de configuration</label><br>
+      <label><input type="checkbox" id="w-shots" checked> Captures d'écran</label><br><label><input type="checkbox" id="w-saves"> Sauvegardes de parties (attention)</label>
+      <p id="w-prev" class="small muted"></p><div class="row" style="justify-content:flex-end"><button id="w-c">Annuler</button><button id="w-p">Compter</button><button id="w-ok" class="danger">Vider</button></div>`;
+    $("modal").classList.add("on");
+    const o = () => ({bios:$("w-bios").checked, temp:$("w-temp").checked, screenshots:$("w-shots").checked, saves:$("w-saves").checked});
+    $("w-c").onclick = () => res(null); $("w-ok").onclick = () => res(o());
+    $("w-p").onclick = async () => { try { const r = await api("wipe/preview", {opts:o()}); $("w-prev").textContent = `${r.count} élément(s) à supprimer : ` + r.sample.slice(0,8).join(", ") + (r.count > 8 ? "…" : ""); } catch(e){ $("w-prev").textContent = e.message; } };
+  });
+  closeModal(); if (!v) return;
+  if (!await confirmBox("Confirmer", "<p>Vraiment tout supprimer ? Cette action ne peut pas être annulée.</p>", "Vider", "danger")) return;
+  try { await runTask(await api("wipe", {opts:v}), async t => {
+    if (t.result) $("t-status").innerHTML = `<b>Terminé.</b> ${t.result.freed != null ? fmt(t.result.freed) + " libérés. " : ""}${t.result.left_count ? `<span class="bad">${t.result.left_count} élément(s) n'ont pas pu être supprimés.</span>` : ""}`;
+    await refreshRemote(); S.sel = new Set(S.remote.present); applyFilters(); schedulePlan(); }); } catch(e){ fail(e); }
+};
+
+/* ---------- configuration ---------- */
+const GROUPS = {affichage:"Affichage", image:"Image et son", verrouillage:"Verrouillage (bornes publiques)", manettes:"Manettes"};
+async function loadConfig(){
+  if (!S.remote){ $("cfg-msg").style.display = ""; $("cfg-msg").textContent = "Connecte-toi à une Recalbox pour lire sa configuration."; return; }
+  try { S.cfg = await api("config"); } catch(e){ return fail(e); }
+  const c = S.cfg;
+  $("cfg-msg").className = "alert bad";
+  $("cfg-msg").style.display = c.conf_ok ? "none" : "";
+  if (!c.conf_ok) $("cfg-msg").innerHTML = `recalbox.conf est presque vide (${c.conf_size} caractères au lieu d'environ 22 000) : il a sans doute été abîmé par une carte pleine. Restaure une sauvegarde avant de modifier quoi que ce soit.`;
+  let html = "";
+  for (const [gid, gname] of Object.entries(GROUPS)){
+    html += `<div class="card"><h3>${gname}</h3>`;
+    if (gid === "affichage") html += `<div class="row" style="margin-bottom:6px"><button class="small" id="cfg-onelist" title="Démarrage direct sur la liste de tous les jeux, sans écran de choix des consoles">Borne : une seule liste de jeux</button><button class="small" id="cfg-systems">Retour au choix des consoles</button></div>`;
+    for (const s of c.settings.filter(s => s.group === gid)){
+      const v = c.values[s.key] ?? s.default, id = "c-" + s.key.replace(/\W/g, "_");
+      let ctl;
+      if (s.type === "bool") ctl = `<input type="checkbox" id="${id}" data-key="${s.key}" ${v === "1" ? "checked" : ""}>`;
+      else if (s.type === "choice") ctl = `<select id="${id}" data-key="${s.key}">${s.choices.map(([k,l]) => `<option value="${esc(k)}" ${k===v?"selected":""}>${esc(l)}</option>`).join("")}${s.choices.some(([k]) => k===v) ? "" : `<option selected value="${esc(v)}">${esc(v)}</option>`}</select>`;
+      else if (s.type === "dyn"){ const ch = (c.dynamic || {})[s.source] || []; ctl = `<select id="${id}" data-key="${s.key}">${ch.map(([k,l]) => `<option value="${esc(k)}" ${k===v?"selected":""}>${esc(l)}</option>`).join("")}${ch.some(([k]) => k===v) ? "" : `<option selected value="${esc(v)}">${esc(v)}</option>`}</select>`; }
+      else if (s.type === "int") ctl = `<input type="number" id="${id}" data-key="${s.key}" min="${s.min}" max="${s.max}" value="${esc(v)}" style="width:80px">`;
+      else ctl = `<input type="text" id="${id}" data-key="${s.key}" value="${esc(v)}" style="width:150px">`;
+      html += `<div class="setting"><label for="${id}">${esc(s.label)}${s.help ? `<br><span class="small muted">${esc(s.help)}</span>` : ""}</label>${ctl}</div>`;
+    }
+    html += `</div>`;
+  }
+  const sp = c.special;
+  html += `<div class="card"><h3>Arcade et sortie de jeu</h3>
+    <div class="setting"><label for="sp-fp">Free Play : jouer sans insérer de pièce (FBNeo et Neo-Geo)</label><input type="checkbox" id="sp-fp" ${sp.freeplay==="1"?"checked":""}></div>
+    <div class="setting"><label for="sp-v">Rotation des jeux verticaux (FBNeo)</label><select id="sp-v">${c.vertical_choices.map(([k,l]) => `<option value="${esc(k)}" ${k===sp.vertical?"selected":""}>${esc(l)}</option>`).join("")}</select></div>
+    <div class="setting"><label for="sp-q">Revenir au choix des jeux (quitter)</label><select id="sp-q">${c.quit_choices.map(([k,l]) => `<option value="${esc(k)}" ${k===sp.quit?"selected":""}>${esc(l)}</option>`).join("")}</select></div>
+    <p class="small muted">Borne sans SELECT ni HOTKEY : choisis « Maintenir START 2 s ».</p></div>`;
+  html += `<div class="card" style="grid-column:1/-1"><h3>Consoles masquées <span class="small muted">(cochées = invisibles)</span></h3>
+    <div class="row" style="margin-bottom:8px"><button class="small" id="ign-all">Tout masquer</button><button class="small" id="ign-none">Tout afficher</button><button class="small" id="ign-empty">Masquer celles sans jeu</button></div>
+    <div class="chips">${c.systems.map(s => `<label><input type="checkbox" class="ign" value="${esc(s)}" ${c.ignored.includes(s)?"checked":""}>${esc(s)}</label>`).join("")}</div></div>`;
+  $("cfg").innerHTML = html; $("cfg-bar").style.display = "";
+  const setF = (k, v) => { const el = document.querySelector(`#cfg [data-key="${k}"]`); if (!el) return; if (el.type === "checkbox") el.checked = v === "1"; else el.value = v; };
+  const NEED = {allgames:"emulationstation.collection.allgames", arcade:"emulationstation.arcade", multiplayers:"emulationstation.collection.multiplayers", lastplayed:"emulationstation.collection.lastplayed"};
+  const boot = document.querySelector('#cfg [data-key="emulationstation.selectedsystem"]');
+  if (boot) boot.addEventListener("change", () => { if (NEED[boot.value]) setF(NEED[boot.value], "1"); });
+  $("cfg-onelist").onclick = () => { setF("emulationstation.selectedsystem", "allgames"); setF("emulationstation.collection.allgames", "1"); setF("emulationstation.bootongamelist", "1"); setF("emulationstation.hidesystemview", "1"); setF("global.hidepreinstalledgames", "1"); toast("Réglages préparés : clique sur « Enregistrer sur la Recalbox »."); };
+  $("cfg-systems").onclick = () => { setF("emulationstation.bootongamelist", "0"); setF("emulationstation.hidesystemview", "0"); toast("Réglages préparés : clique sur « Enregistrer sur la Recalbox »."); };
+  $("ign-all").onclick = () => document.querySelectorAll(".ign").forEach(x => x.checked = true);
+  $("ign-none").onclick = () => document.querySelectorAll(".ign").forEach(x => x.checked = false);
+  $("ign-empty").onclick = () => { const has = new Set(S.remote.systems_with_games || []); document.querySelectorAll(".ign").forEach(x => x.checked = !has.has(x.value)); };
+}
+function readConfigForm(){
+  const values = {};
+  document.querySelectorAll("#cfg [data-key]").forEach(el => values[el.dataset.key] = el.type === "checkbox" ? (el.checked ? "1" : "0") : el.value);
+  const ignored = [...document.querySelectorAll(".ign:checked")].map(x => x.value);
+  return {values, ignored, special:{freeplay:$("sp-fp").checked, vertical:$("sp-v").value, quit:$("sp-q").value}};
+}
+$("b-cfg-reload").onclick = loadConfig;
+$("b-cfg-save").onclick = async () => {
+  const f = readConfigForm();
+  if (f.ignored.length && f.ignored.length === S.cfg.systems.length) return toast("Toutes les consoles seraient masquées : garde-en au moins une.");
+  try { const r = await api("config", f); await loadConfig(); askReboot(r.changed.length ? `Enregistré (${r.changed.length} réglage(s)), copie gardée : ${r.backup}.` : "Enregistré."); }
+  catch(e){ fail(e); }
+};
+document.addEventListener("change", e => { if (e.target.name === "bk") S.bk = e.target.value; });
+$("b-restore").onclick = async () => {
+  let r; try { r = await api("backups"); } catch(e){ return fail(e); }
+  const confs = r.backups.filter(b => b.name.endsWith(".conf")); S.bk = null;
+  if (!confs.length) return toast("Aucune sauvegarde de recalbox.conf pour l'instant.");
+  const ok = await modal(`<h3>Restaurer recalbox.conf</h3><p class="small muted">La version actuelle de la Recalbox est d'abord sauvegardée sur l'ordinateur.</p><div style="max-height:50vh;overflow:auto">` +
+    confs.map(b => `<label class="item"><input type="radio" name="bk" value="${esc(b.name)}"><div class="grow">${esc(b.name)}<br><span class="small ${b.ok?"muted":"bad"}">${fmt(b.size)}${b.ok?"":" — incomplète, sans doute abîmée"}</span></div></label>`).join("") + `</div>`,
+    [["Annuler", false], ["Restaurer", true, "primary"]]);
+  if (!ok || !S.bk) return;
+  try { const x = await api("restore", {name:S.bk}); await loadConfig(); askReboot("Restauré : " + x.restored + "."); } catch(e){ fail(e); }
+};
+
+/* ---------- manettes ---------- */
+let PADS = [], ENTRIES = [["up","Haut"],["down","Bas"],["left","Gauche"],["right","Droite"],["a","A"],["b","B"],["x","X"],["y","Y"],["start","START"],["select","SELECT (pièce)"],["hotkey","HOTKEY"],["l1","L1"],["r1","R1"],["l2","L2"],["r2","R2"]];
+function padChoices(){
+  const out = [""], nb = +$("pad-bt").value, na = +$("pad-ax").value, nh = +$("pad-ha").value;
+  for (let i = 0; i < nb; i++) out.push("Bouton " + i);
+  for (let i = 0; i < na; i++) out.push(`Axe ${i} -`, `Axe ${i} +`);
+  for (let i = 0; i < nh; i++) ["haut","droite","bas","gauche"].forEach(d => out.push(`Croix ${i} ${d}`));
+  return out;
+}
+function drawPadMap(mapping){
+  const cur = mapping || readPadMap(), ch = padChoices();
+  $("pad-map").innerHTML = ENTRIES.map(([k,l]) => {
+    const v = cur[k] || ""; const list = ch.includes(v) ? ch : ch.concat([v]);
+    return `<div class="pe"><span>${esc(l)}</span><select data-pk="${k}">${list.map(c => `<option value="${esc(c)}" ${c===v?"selected":""}>${c ? esc(c) : "(rien)"}</option>`).join("")}</select><button class="small" data-det="${k}">Appuyer</button></div>`;
+  }).join("");
+}
+function readPadMap(){ const m = {}; document.querySelectorAll("[data-pk]").forEach(s => { if (s.value) m[s.dataset.pk] = s.value; }); return m; }
+["pad-ax","pad-ha","pad-bt"].forEach(id => $(id).addEventListener("change", () => drawPadMap()));
+$("b-pads").onclick = async () => {
+  try { const r = await api("pads"); PADS = r.pads; }
+  catch(e){ return fail(e); }
+  $("pad-list").innerHTML = PADS.length ? PADS.map((p,i) => `<option value="${i}">${esc(p.name || "(sans nom)")} — ${p.axes} axes, ${p.hats} croix, ${p.buttons} boutons — ${esc(p.source)}${p.configured?", déjà configurée":""}</option>`).join("")
+    : `<option>(aucune : branche la manette sur la Recalbox, attends 10 s, puis recommence)</option>`;
+  if (PADS.length) selectPad(0);
+};
+$("pad-list").onchange = () => selectPad(+$("pad-list").value);
+function selectPad(i){
+  const p = PADS[i]; if (!p) return;
+  $("pad-guid").value = p.guid; $("pad-ax").value = p.axes; $("pad-ha").value = p.hats; $("pad-bt").value = p.buttons; $("pad-name").textContent = p.name || "";
+  api("pads").then(r => { const c = r.configs.find(c => c.guid === p.guid && c.axes === p.axes && c.hats === p.hats && c.buttons === p.buttons); drawPadMap(c ? c.mapping : {}); });
+}
+async function suggestPad(layout){
+  const r = await api("pad/suggest", {axes:+$("pad-ax").value, hats:+$("pad-ha").value, buttons:+$("pad-bt").value, layout});
+  drawPadMap(r.mapping);
+}
+$("b-pad-std").onclick = () => suggestPad("standard");
+$("b-pad-b4").onclick = () => suggestPad("borne4");
+$("pad-map").addEventListener("click", async e => {
+  const b = e.target.closest("[data-det]"); if (!b) return;
+  const k = b.dataset.det, pads = () => [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(Boolean);
+  if (!pads().length){ toast("Aucune manette vue par le navigateur : branche-la sur cet ordinateur et appuie sur un bouton, puis recommence.", 6000); return; }
+  const pad = pads()[0], base = {b: pad.buttons.map(x => x.pressed), a: [...pad.axes]};
+  b.textContent = "…6 s"; const end = Date.now() + 6000; let res = null;
+  while (Date.now() < end && !res){
+    await new Promise(r => setTimeout(r, 40));
+    const p = pads().find(x => x.index === pad.index); if (!p) continue;
+    p.buttons.forEach((x, i) => { if (!res && x.pressed && !base.b[i]) res = (p.mapping === "standard" && i >= 12 && i <= 15) ? "Croix 0 " + ["haut","bas","gauche","droite"][i-12] : "Bouton " + i; });
+    p.axes.forEach((v, i) => { if (!res && Math.abs(v - base.a[i]) > 0.6) res = `Axe ${i} ${v < base.a[i] ? "-" : "+"}`; });
+  }
+  b.textContent = "Appuyer";
+  if (!res) return toast("Rien détecté.");
+  let m;
+  if ((m = res.match(/^Bouton (\d+)/)) && +m[1] >= +$("pad-bt").value) $("pad-bt").value = +m[1] + 1;
+  if ((m = res.match(/^Axe (\d+)/)) && +m[1] >= +$("pad-ax").value) $("pad-ax").value = +m[1] + 1;
+  if (res.startsWith("Croix") && +$("pad-ha").value < 1) $("pad-ha").value = 1;
+  const map = readPadMap(); map[k] = res; drawPadMap(map);
+  toast(`${k.toUpperCase()} = ${res}` + (pad.mapping === "standard" ? " (disposition « standard » du navigateur : vérifie en jeu)" : ""));
+});
+$("b-pad-save").onclick = async () => {
+  const d = {guid:$("pad-guid").value, name:$("pad-name").textContent, axes:+$("pad-ax").value, hats:+$("pad-ha").value, buttons:+$("pad-bt").value, mapping:readPadMap()};
+  if (!await confirmBox("Enregistrer la manette", `<p>Écrire ${Object.keys(d.mapping).length} touche(s) dans le fichier des manettes de la Recalbox ? Une sauvegarde est faite sur l'ordinateur avant.</p>`, "Enregistrer")) return;
+  try { const r = await api("pad/save", d); askReboot(`Manette enregistrée (${r.inputs} touches). Laisse-la branchée sur la Recalbox.`); } catch(e){ fail(e); }
+};
+drawPadMap({});
+
+/* ---------- preregages ---------- */
+async function loadPresets(){
+  try {
+    const [s, p, n] = await Promise.all([api("selections"), api("profiles"), api("snapshots")]);
+    $("sel-list").innerHTML = s.selections.map(x => `<div class="item"><div class="grow"><b>${esc(x.name)}</b> <span class="small muted">${x.count} jeu(x) · ${esc(x.created||"")}</span>${x.description?`<br><span class="small">${esc(x.description)}</span>`:""}</div>
+      <button class="small" data-sl="${esc(x.name)}">Cocher</button><button class="small" data-sa="${esc(x.name)}" title="Ajouter aux jeux déjà cochés">Ajouter</button><button class="small danger" data-sd="${esc(x.name)}">×</button></div>`).join("") || `<p class="small muted">Aucune sélection enregistrée.</p>`;
+    $("prof-list").innerHTML = p.profiles.map(x => `<div class="item"><div class="grow"><b>${esc(x.name)}</b> ${x.builtin?'<span class="badge">modèle</span>':""}<br><span class="small muted">${esc(x.description||"")}</span></div>
+      <button class="small" data-pa="${esc(x.name)}">Appliquer</button>${x.builtin?"":`<button class="small danger" data-pd="${esc(x.name)}">×</button>`}</div>`).join("");
+    $("snap-list").innerHTML = n.snapshots.map(x => `<div class="item"><div class="grow"><b>${esc(x.label)}</b> <span class="small muted">${esc(x.date)} · ${x.games} jeu(x) · ${x.files.length} fichier(s)</span></div>
+      <button class="small" data-ng="${esc(x.name)}" title="Cocher les jeux qui étaient sur cette Recalbox">Jeux</button><button class="small" data-nr="${esc(x.name)}">Restaurer…</button></div>`).join("") || `<p class="small muted">Aucun instantané.</p>`;
+  } catch(e){ fail(e); }
+}
+$("b-sel-save").onclick = async () => {
+  const name = $("sel-name").value.trim(); if (!name) return toast("Donne un nom à la sélection");
+  if (!S.sel.size) return toast("Aucun jeu coché");
+  try { await api("selection/save", {name, keys:[...S.sel]}); $("sel-name").value = ""; toast("Sélection enregistrée"); loadPresets(); } catch(e){ fail(e); }
+};
+$("b-prof-save").onclick = async () => {
+  const name = $("prof-name").value.trim(); if (!name) return toast("Donne un nom au profil");
+  if (!S.remote) return toast("Connecte-toi à la Recalbox dont tu veux reprendre la configuration");
+  try { await api("profile/capture", {name, with_ignored:$("prof-ign").checked}); $("prof-name").value = ""; toast("Profil enregistré"); loadPresets(); } catch(e){ fail(e); }
+};
+$("tab-presets").addEventListener("click", async e => {
+  const t = e.target, d = t.dataset;
+  try {
+    if (d.sl || d.sa){ const r = await api("selection/load", {name:d.sl || d.sa}); if (d.sl) S.sel = new Set(r.keys); else r.keys.forEach(k => S.sel.add(k));
+      changed(); applyFilters(); toast(`${r.keys.length} jeu(x) coché(s)` + (r.missing ? `, ${r.missing} absent(s) de cette collection` : "")); }
+    if (d.sd && await confirmBox("Supprimer", `<p>Supprimer la sélection « ${esc(d.sd)} » ?</p>`, "Supprimer", "danger")){ await api("selection/delete", {name:d.sd}); loadPresets(); }
+    if (d.pd && await confirmBox("Supprimer", `<p>Supprimer le profil « ${esc(d.pd)} » ?</p>`, "Supprimer", "danger")){ await api("profile/delete", {name:d.pd}); loadPresets(); }
+    if (d.pa){
+      if (!S.remote) return toast("Connecte-toi d'abord à une Recalbox");
+      if (!await confirmBox("Appliquer un profil", `<p>Appliquer « ${esc(d.pa)} » à <b>${esc(S.remote.label)}</b> ? recalbox.conf est sauvegardé sur l'ordinateur avant.</p>`, "Appliquer")) return;
+      const r = await api("profile/apply", {name:d.pa}); S.cfg = null; askReboot(`Profil appliqué (${r.changed.length} réglage(s) changé(s)).`);
+    }
+    if (d.ng){ const r = await api("snapshot/games", {name:d.ng}); S.sel = new Set(r.keys); changed(); applyFilters(); toast(`${r.keys.length} jeu(x) coché(s)` + (r.missing ? `, ${r.missing} absent(s) de cette collection` : "") + " — va dans Jeux puis Appliquer pour cloner."); }
+    if (d.nr){
+      if (!S.remote) return toast("Connecte-toi d'abord à la Recalbox à restaurer");
+      const ok = await modal(`<h3>Restaurer l'instantané</h3><p>Sur <b>${esc(S.remote.label)}</b>. Un instantané de l'état actuel est fait avant.</p>
+        <label><input type="checkbox" id="np-conf" checked> Configuration (recalbox.conf)</label><br>
+        <label><input type="checkbox" id="np-sur" checked> Réglages par console (Free Play, rotation, quitter…)</label><br>
+        <label><input type="checkbox" id="np-pad"> Manettes (es_input.cfg)</label>
+        <p class="small muted">Pour copier aussi les mêmes jeux : bouton « Jeux » puis « Appliquer » dans l'onglet Jeux.</p>`, [["Annuler", false], ["Restaurer", true, "primary"]]);
+      if (!ok) return;
+      const parts = [S.np_conf !== false ? "conf" : null, S.np_sur !== false ? "surcharges" : null, S.np_pad ? "manettes" : null].filter(Boolean);
+      await runTask(await api("snapshot/restore", {name:d.nr, parts}), async t => { if (t.result) $("t-status").innerHTML = `<b>Restauré :</b> ${t.result.restored.map(esc).join(", ") || "rien"}`; S.cfg = null; loadPresets(); if (t.result && t.result.restored.length){ closeModal(); askReboot("Instantané restauré."); } });
+    }
+  } catch(err){ fail(err); }
+});
+document.addEventListener("change", e => { if (e.target.id === "np-conf") S.np_conf = e.target.checked; if (e.target.id === "np-sur") S.np_sur = e.target.checked; if (e.target.id === "np-pad") S.np_pad = e.target.checked; });
+document.addEventListener("click", e => { if (e.target.closest("[data-nr]")){ S.np_conf = true; S.np_sur = true; S.np_pad = false; } }, true);
+$("b-snap").onclick = async () => {
+  if (!S.remote) return toast("Connecte-toi d'abord à une Recalbox");
+  try { await runTask(await api("snapshot", {}), async t => { if (t.result) $("t-status").innerHTML = `<b>Instantané enregistré :</b> ${esc(t.result.name)}`; loadPresets(); }); } catch(e){ fail(e); }
+};
+
+/* ---------- scraping ---------- */
+function fillScrape(o){
+  $("s-kind").value = o.kind; $("s-w").value = o.max_width; $("s-q").value = o.quality; $("s-ovi").checked = o.overwrite_images; $("s-ovf").checked = o.overwrite_info;
+  $("s-arc").checked = o.use_arcade; $("s-lib").checked = o.use_libretro; $("s-ss").checked = o.use_screenscraper;
+  $("s-ssu").value = o.ss_user || ""; $("s-ssd").value = o.ss_devid || "";
+  $("s-ssp").placeholder = o.ss_password_set ? "(enregistré)" : ""; $("s-ssdp").placeholder = o.ss_devpassword_set ? "(enregistré)" : ""; $("s-gh").placeholder = o.github_token_set ? "(enregistré)" : "";
+}
+function scrapeKeys(){ const s = $("s-scope").value; return s === "sel" ? [...S.sel] : s === "shown" ? S.shown.map(g => g.key) : S.games.map(g => g.key); }
+$("b-s-plan").onclick = async () => {
+  const keys = scrapeKeys(); if (!keys.length) return toast("Aucun jeu concerné");
+  try { const r = await api("scrape/plan", {keys});
+    $("s-plan").innerHTML = `<b>${r.missing}</b> jeu(x) sans image sur ${r.total}.<table class="t"><tr><th>Console</th><th>Jeux</th><th>Sans image</th></tr>` +
+      Object.entries(r.systems).map(([k,v]) => `<tr><td>${esc(k)}${v.supported?"":' <span class="small warnc">(pas d\'images libretro)</span>'}</td><td>${v.games}</td><td>${v.no_image}</td></tr>`).join("") + `</table>`;
+  } catch(e){ fail(e); }
+};
+$("b-s-run").onclick = async () => {
+  const keys = scrapeKeys(); if (!keys.length) return toast("Aucun jeu concerné");
+  const options = {kind:$("s-kind").value, max_width:+$("s-w").value, quality:+$("s-q").value, overwrite_images:$("s-ovi").checked, overwrite_info:$("s-ovf").checked,
+    use_arcade:$("s-arc").checked, use_libretro:$("s-lib").checked, use_screenscraper:$("s-ss").checked,
+    ss_user:$("s-ssu").value, ss_password:$("s-ssp").value, ss_devid:$("s-ssd").value, ss_devpassword:$("s-ssdp").value, github_token:$("s-gh").value};
+  if (options.use_screenscraper && !(options.ss_devid && (options.ss_devpassword || S.state.scrape.ss_devpassword_set))) return toast("ScreenScraper : il faut les identifiants développeur, sinon décoche l'option.", 6000);
+  try { await runTask(await api("scrape", {keys, options, remember:$("s-rem").checked}), async t => {
+    if (t.result){ const r = t.result; $("t-status").innerHTML = `<b>${r.images} image(s) ajoutée(s) (${r.images_txt}), ${r.infos} fiche(s) complétée(s), ${r.skipped} déjà présente(s).</b>` +
+      (r.not_found_count ? `<details><summary>${r.not_found_count} sans image trouvée</summary><div class="small">${r.not_found.map(esc).join("<br>")}</div></details>` : "") +
+      (r.errors && r.errors.length ? `<div class="alert small">Listes d'images non récupérées : ${r.errors.map(esc).join("<br>")}</div>` : "") +
+      `<p class="small muted">Pour envoyer sur la Recalbox : onglet Jeux, « Listes de jeux et images » coché, puis Appliquer.</p>`; }
+    await loadState(); await loadGames(); }); } catch(e){ fail(e); }
+};
+$("b-s-forget").onclick = async () => { try { await api("scrape/forget", {}); await loadState(); toast("Mots de passe oubliés"); } catch(e){ fail(e); } };
+
+/* ---------- demarrage ---------- */
+(async () => {
+  try { await loadState(); await loadGames(); }
+  catch(e){ fail(e); }
+  try { const t = localStorage.getItem("recalprep-tab"); if (t && t !== "jeux") document.querySelector(`#tabs [data-t="${t}"]`)?.click(); } catch(e){}
+})();
+</script>
+</body>
+</html>
