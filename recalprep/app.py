@@ -295,7 +295,7 @@ class App:
     def backup_conf(self, suffix: str = "") -> str:
         b = self.require_backend()
         name = f"recalbox-{_safe(b.label)}-{time.strftime('%Y%m%d-%H%M%S')}{suffix}.conf"
-        path = os.path.join(self.backup_dir, name)
+        path = unique_path(self.backup_dir, name)
         data = b.read_bytes(conf.CONF)     # erreur si illisible : pas de modification sans sauvegarde
         with open(path, "wb") as f:
             f.write(data)
@@ -307,10 +307,10 @@ class App:
         if not b.exists(rel):
             return None
         ext = os.path.splitext(rel)[1] or ".txt"
-        name = f"{prefix}-{_safe(b.label)}-{time.strftime('%Y%m%d-%H%M%S')}{ext}"
-        with open(os.path.join(self.backup_dir, name), "wb") as f:
+        path = unique_path(self.backup_dir, f"{prefix}-{_safe(b.label)}-{time.strftime('%Y%m%d-%H%M%S')}{ext}")
+        with open(path, "wb") as f:
             f.write(b.read_bytes(rel))
-        return name
+        return os.path.basename(path)
 
     def config_state(self) -> dict:
         b = self.require_backend()
@@ -429,4 +429,15 @@ def _is_game_name(n: str) -> bool:
 
 def _safe(label: str) -> str:
     import re
-    return re.sub(r"[^\w.-]+", "_", label).strip("_")[:60]
+    s = re.sub(r"[^\w.-]+", "_", label).strip("_")
+    return s[-60:].strip("_")   # la fin du chemin distingue mieux deux machines que son debut
+
+
+def unique_path(folder: str, name: str) -> str:
+    """Chemin libre dans folder : ajoute -2, -3... si un fichier du meme nom existe deja
+    (deux sauvegardes dans la meme seconde ne doivent jamais s'ecraser)."""
+    stem, ext = os.path.splitext(name)
+    path, n = os.path.join(folder, name), 2
+    while os.path.exists(path):
+        path, n = os.path.join(folder, f"{stem}-{n}{ext}"), n + 1
+    return path

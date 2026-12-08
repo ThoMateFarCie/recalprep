@@ -103,9 +103,9 @@ class Store:
     def snapshot(self, app, task=None) -> str:
         """Zip : recalbox.conf, manettes, surcharges, liste des jeux installes, infos."""
         b = app.require_backend()
-        from .app import _safe
+        from .app import _is_game_name, _safe, unique_path
         stamp = time.strftime("%Y%m%d-%H%M%S")
-        path = os.path.join(self._backup_dir(), f"instantane-{_safe(b.label)}-{stamp}.zip")
+        path = unique_path(self._backup_dir(), f"instantane-{_safe(b.label)}-{stamp}.zip")
         files = [conf.CONF, conf.ES_INPUT, "roms/.retroarch.cfg"]
         for e in b.listdir("roms"):
             if e.is_dir:
@@ -113,7 +113,7 @@ class Store:
                     files.append(f"roms/{e.name}/{n}")
         free, total = b.space()
         manifest = dict(label=b.label, date=time.strftime("%Y-%m-%d %H:%M"), free=free, total=total,
-                        installed=sorted(app.present.keys()), files=[])
+                        installed=sorted(k for k in app.present if _is_game_name(k.split("/", 1)[1])), files=[])
         try:
             with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
                 for rel in files:
@@ -161,24 +161,26 @@ class Store:
         free, _t = b.space()
         if free is not None and free < 5 * 1024 * 1024:
             raise ValueError("pas assez de place sur la Recalbox pour restaurer sans risque")
-        before = self.snapshot(app, task)
-        restored = []
+        # lire l'instantane d'abord : la sauvegarde de l'etat actuel ne doit jamais pouvoir le remplacer
         with zipfile.ZipFile(os.path.join(self._backup_dir(), os.path.basename(name))) as z:
             m = json.loads(z.read("instantane.json"))
-            for rel in m.get("files", []):
-                kind = "conf" if rel == conf.CONF else "manettes" if rel == conf.ES_INPUT else "surcharges"
-                if kind not in parts:
-                    continue
-                text = z.read(rel).decode("utf-8", errors="replace")
-                if kind == "conf" and len(text) < 5000:
-                    if task:
-                        task.say(f"{rel} ignore : la copie de l'instantane est incomplete")
-                    continue
+            contents = {rel: z.read(rel) for rel in m.get("files", [])}
+        before = self.snapshot(app, task)
+        restored = []
+        for rel in m.get("files", []):
+            kind = "conf" if rel == conf.CONF else "manettes" if rel == conf.ES_INPUT else "surcharges"
+            if kind not in parts:
+                continue
+            text = contents[rel].decode("utf-8", errors="replace")
+            if kind == "conf" and len(text) < 5000:
                 if task:
-                    task.say(f"Restauration : {rel}")
-                b.makedirs(os.path.dirname(rel).replace(os.sep, "/"))
-                b.write_text_safe(rel, text)
-                restored.append(rel)
+                    task.say(f"{rel} ignore : la copie de l'instantane est incomplete")
+                continue
+            if task:
+                task.say(f"Restauration : {rel}")
+            b.makedirs(os.path.dirname(rel).replace(os.sep, "/"))
+            b.write_text_safe(rel, text)
+            restored.append(rel)
         return dict(restored=restored, before=before, installed=m.get("installed", []))
 
     # ---------- interne ----------

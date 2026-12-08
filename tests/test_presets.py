@@ -55,6 +55,19 @@ def run():
     assert 'input_quit_gamepad_combo = "7"' in a.backend.read_text("roms/.retroarch.cfg")
     assert r["before"].startswith("instantane-")
     print("instantanes et clonage OK")
+
+    # deux machines au chemin tres long, meme seconde : les instantanes ne doivent pas s'ecraser
+    long = os.path.join(tmp, "x" * 80)
+    l1, l2 = os.path.join(long, "box1"), os.path.join(long, "box2")
+    for d in (l1, l2):
+        os.makedirs(d); make_box(d)
+    a.connect(l1); a.save_config({}, special={"freeplay": True, "vertical": "disabled", "quit": "7"})
+    s1 = st.snapshot(a)
+    a.connect(l2)
+    r = st.restore_snapshot(a, s1, ["conf", "surcharges"])
+    assert r["before"] != s1 and "roms/fbneo/.core.cfg" in r["restored"], r
+    assert st.snapshot(a) != st.snapshot(a), "deux instantanes dans la meme seconde"
+    print("noms d'instantanes uniques OK")
     print("TOUS LES TESTS DES PREREGLAGES SONT PASSES")
 
 

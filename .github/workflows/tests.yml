@@ -11,8 +11,10 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
         python: ["3.8", "3.12"]
-        exclude:
+        exclude:      # Python 3.8 n'est plus fourni sur ces systemes : il reste teste sous Windows
           - os: macos-latest
+            python: "3.8"
+          - os: ubuntu-latest
             python: "3.8"
     runs-on: ${{ matrix.os }}
     steps:
